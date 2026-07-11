@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hospital GOD MODE v2</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;500;700&display=swap" rel="stylesheet">
+
+<style>
+:root{
+--bg:#0f172a;
+--primary:#3b82f6;
+--secondary:#8b5cf6;
+--accent:#10b981;
+--danger:#ef4444;
+--glass:rgba(30, 41, 59, 0.7);
+}
+
+*{box-sizing:border-box;}
+
+body{
+margin:0;
+font-family:'Cairo', sans-serif;
+background:var(--bg);
+color:white;
+min-height:100vh;
+background-image: radial-gradient(circle at 20% 20%, #1e293b 0%, #0f172a 100%);
+}
+
+/* HEADER */
+header{
+background:linear-gradient(90deg, var(--primary), var(--secondary));
+padding:15px;
+text-align:center;
+font-size:24px;
+font-weight:bold;
+}
+
+/* LOGIN */
+#login-screen{
+position:fixed;
+inset:0;
+background:#0f172a;
+display:flex;
+align-items:center;
+justify-content:center;
+z-index:100;
+}
+
+.login-box{
+background:var(--glass);
+padding:40px;
+border-radius:20px;
+width:90%;
+max-width:350px;
+text-align:center;
+border:1px solid var(--primary);
+}
+
+.login-box input{
+width:100%;
+padding:12px;
+margin-bottom:15px;
+background:#1e293b;
+border:1px solid #334155;
+border-radius:8px;
+color:white;
+text-align:center;
+}
+
+.container{padding:20px; max-width:1200px; margin:0 auto;}
+
+/* DASHBOARD */
+.stats-grid{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+gap:15px;
+margin-bottom:20px;
+}
+
+.stat-card{
+background:var(--glass);
+backdrop-filter:blur(10px);
+padding:20px;
+border-radius:16px;
+text-align:center;
+border:1px solid rgba(255,255,255,0.1);
+}
+
+.stat-card h3{margin:0;font-size:35px;font-weight:700;}
+.stat-card p{margin:5px 0 0;color:#94a3b8;font-size:14px;}
+
+/* GRID */
+.controls-grid{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+gap:20px;
+}
+
+.control-panel{
+background:var(--glass);
+padding:20px;
+border-radius:16px;
+border:1px solid rgba(255,255,255,0.05);
+}
+
+.section-title{
+border-right:4px solid var(--accent);
+padding-right:10px;
+margin: 0 0 15px;
+font-size:18px;
+}
+
+.input-group{display:flex;gap:10px;margin-bottom:15px;}
+
+input,select{
+flex:1;
+padding:12px;
+background:#1e293b;
+border:1px solid #334155;
+border-radius:8px;
+color:white;
+font-family:'Cairo', sans-serif;
+}
+
+button{
+padding:12px 20px;
+border:none;
+border-radius:8px;
+cursor:pointer;
+color:white;
+font-weight:bold;
+font-family:'Cairo', sans-serif;
+}
+
+.btn-add{background:var(--accent)}
+.btn-del{background:var(--danger); padding:5px 10px; font-size:12px;}
+.btn-emergency{background:linear-gradient(45deg, #ef4444, #b91c1c); width:100%; margin-top:10px;}
+
+/* TABLES */
+.table-container{background:var(--glass); border-radius:12px; overflow:hidden; margin-top:15px;}
+table{width:100%; border-collapse:collapse;}
+th,td{padding:12px; text-align:center; border-bottom:1px solid rgba(255,255,255,0.05);}
+th{background:rgba(0,0,0,0.2); color:var(--primary);}
+
+.status-badge{padding:4px 10px; border-radius:20px; font-size:12px; color:white; font-weight:bold;}
+.waiting{background:#f59e0b; color:black;}
+.critical{background:#ef4444;}
+.done{background:#10b981;}
+.free{background:#10b981;}
+.busy{background:#ef4444;}
+
+/* EMERGENCY */
+#emergency-overlay{
+position:fixed; inset:0;
+background:rgba(220, 38, 38, 0.95);
+display:none;
+align-items:center; justify-content:center;
+flex-direction:column;
+z-index:200;
+}
+
+.emergency-text{font-size:40px; font-weight:900; text-align:center;}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+<div class="login-box">
+<h2>🏥 GOD MODE</h2>
+<p>تسجيل الدخول</p>
+<input id="username" placeholder="اسم المستخدم" value="admin">
+<input id="password" type="password" placeholder="كلمة المرور" value="1234">
+<button class="btn-add" style="width:100%" onclick="login()">دخول</button>
+</div>
+</div>
+
+<!-- EMERGENCY -->
+<div id="emergency-overlay">
+<div class="emergency-text">⚠️ طوارئ ⚠️</div>
+<br>
+<button class="btn-emergency" style="font-size:20px; padding:20px;" onclick="toggleEmergency()">إغلاق</button>
+</div>
+
+<!-- MAIN -->
+<header>🏥 Hospital Management System</header>
+
+<div class="container" id="system" style="display:none">
+
+<div class="stats-grid">
+<div class="stat-card"><h3 id="pat-count">0</h3><p>إجمالي المرضى</p></div>
+<div class="stat-card"><h3 id="wait-count">0</h3><p>في الانتظار</p></div>
+<div class="stat-card"><h3 id="crit-count">0</h3><p>حالات حرجة</p></div>
+<div class="stat-card"><h3 id="doc-count">0</h3><p>الأطباء</p></div>
+<div class="stat-card"><h3 id="nur-count">0</h3><p>الممرضين</p></div>
+<div class="stat-card">
+<div style="display:flex;justify-content:center;gap:10px;">
+<button style="background:#334155" onclick="amb(-1)">-</button>
+<h3 id="amb-count" style="margin:0">0</h3>
+<button style="background:#334155" onclick="amb(1)">+</button>
+</div><p>الإسعاف</p>
+</div>
+</div>
+
+<div class="controls-grid">
+<div class="control-panel">
+<h3 class="section-title">👤 مريض جديد</h3>
+<div class="input-group">
+<input id="pName" placeholder="اسم المريض">
+<select id="pStatus">
+<option value="waiting">انتظار</option>
+<option value="critical">طوارئ</option>
+<option value="done">تم العلاج</option>
+</select>
+</div>
+<button class="btn-add" onclick="add('patients')">إضافة</button>
+<button class="btn-emergency" onclick="toggleEmergency()">🚨 طوارئ</button>
+</div>
+
+<div class="control-panel">
+<h3 class="section-title">👨‍⚕️ طبيب جديد</h3>
+<div class="input-group">
+<input id="dName" placeholder="اسم الطبيب">
+<select id="dStatus">
+<option value="free">متاح</option>
+<option value="busy">مشغول</option>
+</select>
+</div>
+<button class="btn-add" onclick="add('doctors')">إضافة</button>
+</div>
+
+<div class="control-panel">
+<h3 class="section-title">👩‍⚕️ ممرض جديد</h3>
+<div class="input-group">
+<input id="nName" placeholder="اسم الممرض">
+<select id="nStatus">
+<option value="free">متاح</option>
+<option value="busy">مشغول</option>
+</select>
+</div>
+<button class="btn-add" onclick="add('nurses')">إضافة</button>
+</div>
+</div>
+
+<div class="control-panel">
+<h3 class="section-title">📋 المرضى</h3>
+<div class="table-container">
+<table>
+<thead><tr><th>الاسم</th><th>الحالة</th><th>حذف</th></tr></thead>
+<tbody id="pTable"></tbody>
+</table>
+</div>
+</div>
+
+<div class="controls-grid" style="margin-top:20px;">
+<div class="control-panel">
+<h3 class="section-title">👨‍⚕️ الأطباء</h3>
+<div class="table-container">
+<table>
+<thead><tr><th>الاسم</th><th>الحالة</th><th>حذف</th></tr></thead>
+<tbody id="dTable"></tbody>
+</table>
+</div>
+</div>
+
+<div class="control-panel">
+<h3 class="section-title">👩‍⚕️ الممرضين</h3>
+<div class="table-container">
+<table>
+<thead><tr><th>الاسم</th><th>الحالة</th><th>حذف</th></tr></thead>
+<tbody id="nTable"></tbody>
+</table>
+</div>
+</div>
+</div>
+
+</div>
+
+<script>
+// === DATABASE ===
+let patients=JSON.parse(localStorage.getItem("p")||"[]");
+let doctors=JSON.parse(localStorage.getItem("d")||"[]");
+let nurses=JSON.parse(localStorage.getItem("n")||"[]");
+let ambulance=3;
+
+// === LOGIN ===
+function login(){
+let u=document.getElementById("username").value;
+let p=document.getElementById("password").value;
+if(u==="admin" && p==="1234"){
+document.getElementById("login-screen").style.display="none";
+document.getElementById("system").style.display="block";
+render();
+}else{
+alert("❌ اسم المستخدم أو كلمة المرور خطأ");
+}
+}
+
+// === SAVE ===
+function save(){
+localStorage.setItem("p",JSON.stringify(patients));
+localStorage.setItem("d",JSON.stringify(doctors));
+localStorage.setItem("n",JSON.stringify(nurses));
+update();
+}
+
+// === ADD ===
+function add(type){
+let name, status, table;
+if(type==="patients"){
+name=document.getElementById("pName").value;
+status=document.getElementById("pStatus").value;
+if(!name) return alert("أدخل الاسم!");
+patients.push({id:Date.now(), name, status});
+document.getElementById("pName").value="";
+table="pTable";
+}else if(type==="doctors"){
+name=document.getElementById("dName").value;
+status=document.getElementById("dStatus").value;
+if(!name) return alert("أدخل الاسم!");
+doctors.push({id:Date.now(), name, status});
+document.getElementById("dName").value="";
+table="dTable";
+}else if(type==="nurses"){
+name=document.getElementById("nName").value;
+status=document.getElementById("nStatus").value;
+if(!name) return alert("أدخل الاسم!");
+nurses.push({id:Date.now(), name, status});
+document.getElementById("nName").value="";
+table="nTable";
+}
+save();
+render();
+}
+
+// === DELETE ===
+function del(type, id){
+if(type==="patients") patients=patients.filter(p=>p.id!==id);
+else if(type==="doctors") doctors=doctors.filter(d=>d.id!==id);
+else if(type==="nurses") nurses=nurses.filter(n=>n.id!==id);
+save();
+render();
+}
+
+// === AMBULANCE ===
+function amb(n){
+ambulance=Math.max(0, ambulance+n);
+update();
+}
+
+// === RENDER ===
+function render(){
+// Patients
+document.getElementById("pTable").innerHTML=patients.map(p=>`
+<tr>
+<td>${p.name}</td>
+<td><span class="status-badge ${p.status==='critical'?'critical':p.status==='done'?'done':'waiting'}">${p.status}</span></td>
+<td><button class="btn-del" onclick="del('patients',${p.id})">حذف</button></td>
+</tr>
+`).join("");
+
+// Doctors
+document.getElementById("dTable").innerHTML=doctors.map(d=>`
+<tr>
+<td>${d.name}</td>
+<td><span class="status-badge ${d.status}">${d.status}</span></td>
+<td><button class="btn-del" onclick="del('doctors',${d.id})">حذف</button></td>
+</tr>
+`).join("");
+
+// Nurses
+document.getElementById("nTable").innerHTML=nurses.map(n=>`
+<tr>
+<td>${n.name}</td>
+<td><span class="status-badge ${n.status}">${n.status}</span></td>
+<td><button class="btn-del" onclick="del('nurses',${n.id})">حذف</button></td>
+</tr>
+`).join("");
+
+update();
+}
+
+// === UPDATE STATS ===
+function update(){
+document.getElementById("pat-count").innerText=patients.length;
+document.getElementById("wait-count").innerText=patients.filter(p=>p.status==="waiting").length;
+document.getElementById("crit-count").innerText=patients.filter(p=>p.status==="critical").length;
+document.getElementById("doc-count").innerText=doctors.length;
+document.getElementById("nur-count").innerText=nurses.length;
+document.getElementById("amb-count").innerText=ambulance;
+}
+
+// === EMERGENCY ===
+function toggleEmergency(){
+let e=document.getElementById("emergency-overlay");
+e.style.display=e.style.display==="flex"?"none":"flex";
+}
+
+// === INIT ===
+render();
+</script>
+</body>
+</html>
